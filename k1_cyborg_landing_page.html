@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K-1 CYBORG // APEX COMBAT SERIES</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --cyber-red: #FF0040;
+    --cyber-blue: #00D4FF;
+    --cyber-gold: #FFB800;
+    --dark-bg: #050810;
+    --panel-bg: rgba(0, 212, 255, 0.04);
+    --grid-color: rgba(0, 212, 255, 0.08);
+    --text-dim: rgba(0, 212, 255, 0.5);
+  }
+
+  html, body {
+    background: var(--dark-bg);
+    color: #e0f4ff;
+    font-family: 'Rajdhani', sans-serif;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+  }
+
+  /* === CANVAS 3D BACKGROUND === */
+  #cyborg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* === GRID OVERLAY === */
+  .grid-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background-image:
+      linear-gradient(var(--grid-color) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+    background-size: 60px 60px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* === SCAN LINE === */
+  .scanline {
+    position: fixed;
+    top: -100%;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyber-blue), transparent);
+    z-index: 2;
+    pointer-events: none;
+    animation: scandown 6s linear infinite;
+  }
+
+  @keyframes scandown {
+    0% { top: -2px; opacity: 0.8; }
+    100% { top: 100vh; opacity: 0.2; }
+  }
+
+  /* === WRAPPER === */
+  .page-wrapper {
+    position: relative;
+    z-index: 10;
+    min-height: 100vh;
+  }
+
+  /* === HEADER === */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 48px;
+    border-bottom: 1px solid rgba(0, 212, 255, 0.15);
+    background: rgba(5, 8, 16, 0.7);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 20px;
+    letter-spacing: 4px;
+    color: var(--cyber-blue);
+    text-transform: uppercase;
+  }
+
+  .logo span {
+    color: var(--cyber-red);
+  }
+
+  nav {
+    display: flex;
+    gap: 36px;
+    list-style: none;
+    align-items: center;
+  }
+
+  nav a {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  nav a:hover { color: var(--cyber-blue); }
+
+  .nav-cta {
+    background: transparent;
+    border: 1px solid var(--cyber-red);
+    color: var(--cyber-red) !important;
+    padding: 8px 20px;
+    cursor: pointer;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .nav-cta:hover {
+    background: var(--cyber-red);
+    color: #fff !important;
+    box-shadow: 0 0 20px rgba(255, 0, 64, 0.4);
+  }
+
+  /* === HERO === */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 0 48px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-content {
+    max-width: 620px;
+    position: relative;
+    z-index: 5;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: var(--cyber-red);
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .eyebrow-line {
+    width: 40px;
+    height: 1px;
+    background: var(--cyber-red);
+  }
+
+  .hero-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(48px, 7vw, 88px);
+    font-weight: 900;
+    line-height: 0.92;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    letter-spacing: -1px;
+  }
+
+  .hero-title .line1 { color: #ffffff; }
+  .hero-title .line2 {
+    color: var(--cyber-blue);
+    -webkit-text-stroke: 1px var(--cyber-blue);
+    text-shadow: 0 0 40px rgba(0, 212, 255, 0.6);
+  }
+  .hero-title .line3 {
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(0, 212, 255, 0.3);
+  }
+
+  .hero-subtitle {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 17px;
+    font-weight: 300;
+    color: rgba(224, 244, 255, 0.6);
+    letter-spacing: 1px;
+    line-height: 1.6;
+    margin: 28px 0 44px;
+    max-width: 440px;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 40px;
+    margin-bottom: 48px;
+    padding: 20px 0;
+    border-top: 1px solid rgba(0, 212, 255, 0.12);
+    border-bottom: 1px solid rgba(0, 212, 255, 0.12);
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--cyber-gold);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .btn-primary {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: var(--cyber-red);
+    color: #fff;
+    border: none;
+    padding: 16px 36px;
+    cursor: pointer;
+    position: relative;
+    clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+    transition: all 0.2s;
+  }
+
+  .btn-primary:hover {
+    background: #ff2255;
+    box-shadow: 0 0 30px rgba(255, 0, 64, 0.5), 0 0 60px rgba(255, 0, 64, 0.2);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--cyber-blue);
+    border: none;
+    padding: 16px 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: gap 0.2s;
+  }
+
+  .btn-secondary:hover { gap: 16px; }
+
+  .btn-secondary::after {
+    content: '→';
+    font-family: sans-serif;
+  }
+
+  /* === 3D FIGHTER DISPLAY (right side) === */
+  .hero-visual {
+    position: absolute;
+    right: -60px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 55vw;
+    height: 80vh;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* === HUD ELEMENTS === */
+  .hud-corner {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    pointer-events: none;
+  }
+
+  .hud-tl { top: 20px; left: 20px; border-top: 2px solid var(--cyber-blue); border-left: 2px solid var(--cyber-blue); }
+  .hud-tr { top: 20px; right: 20px; border-top: 2px solid var(--cyber-blue); border-right: 2px solid var(--cyber-blue); }
+  .hud-bl { bottom: 20px; left: 20px; border-bottom: 2px solid var(--cyber-blue); border-left: 2px solid var(--cyber-blue); }
+  .hud-br { bottom: 20px; right: 20px; border-bottom: 2px solid var(--cyber-blue); border-right: 2px solid var(--cyber-blue); }
+
+  /* === SECTION DIVIDER === */
+  .section-divider {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 0 48px;
+    margin: 0 0 60px;
+  }
+
+  .divider-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.3));
+  }
+
+  .divider-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  /* === FIGHTERS SECTION === */
+  .fighters-section {
+    padding: 80px 48px;
+    position: relative;
+  }
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 48px;
+  }
+
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 36px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #fff;
+    letter-spacing: 2px;
+  }
+
+  .section-title span { color: var(--cyber-blue); }
+
+  .section-meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .fighters-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+
+  .fighter-card {
+    background: var(--panel-bg);
+    border: 1px solid rgba(0, 212, 255, 0.1);
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s;
+    aspect-ratio: 3/4;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .fighter-card:hover {
+    border-color: var(--cyber-blue);
+    box-shadow: 0 0 30px rgba(0, 212, 255, 0.15), inset 0 0 30px rgba(0, 212, 255, 0.05);
+    transform: scale(1.01);
+    z-index: 2;
+  }
+
+  .fighter-card.featured {
+    grid-column: span 1;
+    border-color: rgba(255, 0, 64, 0.3);
+  }
+
+  .fighter-card.featured:hover {
+    border-color: var(--cyber-red);
+    box-shadow: 0 0 30px rgba(255, 0, 64, 0.2);
+  }
+
+  /* Cyborg fighter art using pure CSS shapes */
+  .fighter-art {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .fighter-silhouette {
+    width: 140px;
+    height: 260px;
+    position: relative;
+    margin-top: -30px;
+  }
+
+  /* Fighter body parts */
+  .f-head {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #1a2a3a, #0d1520);
+    border: 1px solid rgba(0, 212, 255, 0.4);
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 0;
+    clip-path: polygon(15% 0%, 85% 0%, 100% 30%, 100% 100%, 0% 100%, 0% 30%);
+  }
+
+  .f-head::before {
+    content: '';
+    position: absolute;
+    top: 12px; left: 8px;
+    width: 10px; height: 4px;
+    background: var(--cyber-blue);
+    box-shadow: 0 0 8px var(--cyber-blue);
+  }
+
+  .f-head::after {
+    content: '';
+    position: absolute;
+    top: 12px; right: 8px;
+    width: 10px; height: 4px;
+    background: var(--cyber-red);
+    box-shadow: 0 0 8px var(--cyber-red);
+  }
+
+  .f-torso {
+    width: 70px;
+    height: 90px;
+    background: linear-gradient(180deg, #0d1a26 0%, #060e18 100%);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 50px;
+    clip-path: polygon(10% 0%, 90% 0%, 100% 15%, 95% 100%, 5% 100%, 0% 15%);
+  }
+
+  .f-torso::before {
+    content: '';
+    position: absolute;
+    top: 20px; left: 50%;
+    transform: translateX(-50%);
+    width: 30px; height: 2px;
+    background: var(--cyber-blue);
+    box-shadow: 0 0 10px var(--cyber-blue), 0 6px 0 rgba(0, 212, 255, 0.4), 0 12px 0 rgba(0, 212, 255, 0.2);
+  }
+
+  .f-arm-l {
+    width: 22px;
+    height: 80px;
+    background: linear-gradient(180deg, #0d1a26, #060e18);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    position: absolute;
+    left: 4px;
+    top: 52px;
+    clip-path: polygon(0% 0%, 100% 5%, 90% 100%, 10% 100%);
+  }
+
+  .f-arm-r {
+    width: 22px;
+    height: 80px;
+    background: linear-gradient(180deg, #0a1a2a, #060e18);
+    border: 1px solid rgba(255, 0, 64, 0.3);
+    position: absolute;
+    right: 4px;
+    top: 52px;
+    clip-path: polygon(0% 5%, 100% 0%, 90% 100%, 10% 100%);
+  }
+
+  .f-arm-r::after {
+    content: '';
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 18px; height: 20px;
+    background: rgba(255, 0, 64, 0.2);
+    border: 1px solid var(--cyber-red);
+    box-shadow: 0 0 12px var(--cyber-red);
+  }
+
+  .f-legs {
+    width: 60px;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 142px;
+    display: flex;
+    gap: 4px;
+  }
+
+  .f-leg {
+    flex: 1;
+    height: 100px;
+    background: linear-gradient(180deg, #0d1a26, #030810);
+    border: 1px solid rgba(0, 212, 255, 0.15);
+    clip-path: polygon(5% 0%, 95% 0%, 100% 100%, 0% 100%);
+  }
+
+  .f-leg::after {
+    content: '';
+    display: block;
+    margin: 60px auto 0;
+    width: 28px; height: 18px;
+    background: rgba(0, 212, 255, 0.1);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+  }
+
+  /* Glow circle behind fighter */
+  .fighter-glow {
+    position: absolute;
+    bottom: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 212, 255, 0.08) 0%, transparent 70%);
+    animation: pulseGlow 3s ease-in-out infinite;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { opacity: 0.6; transform: translateX(-50%) scale(1); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.15); }
+  }
+
+  /* Scan effect on hover */
+  .fighter-scan {
+    position: absolute;
+    top: -100%;
+    left: 0;
+    width: 100%;
+    height: 40%;
+    background: linear-gradient(180deg, transparent, rgba(0, 212, 255, 0.06), transparent);
+    transition: top 0.5s ease;
+  }
+
+  .fighter-card:hover .fighter-scan { top: 150%; }
+
+  .fighter-info {
+    position: relative;
+    z-index: 2;
+    padding: 20px;
+    background: linear-gradient(0deg, rgba(5, 8, 16, 0.95) 0%, transparent 100%);
+  }
+
+  .fighter-rank {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--cyber-gold);
+    margin-bottom: 6px;
+  }
+
+  .fighter-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .fighter-data {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+  }
+
+  .fighter-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .fighter-stat-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cyber-blue);
+  }
+
+  .fighter-stat-key {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .power-bar {
+    margin-top: 12px;
+    height: 2px;
+    background: rgba(255,255,255,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .power-fill {
+    height: 100%;
+    background: var(--cyber-blue);
+    box-shadow: 0 0 8px var(--cyber-blue);
+    animation: powerLoad 1.5s ease-out forwards;
+    width: 0%;
+  }
+
+  @keyframes powerLoad {
+    to { width: var(--power); }
+  }
+
+  .fighter-card.featured .power-fill {
+    background: var(--cyber-red);
+    box-shadow: 0 0 8px var(--cyber-red);
+  }
+
+  /* === TECH SPECS === */
+  .specs-section {
+    padding: 80px 48px;
+    background: linear-gradient(180deg, transparent, rgba(0, 212, 255, 0.02), transparent);
+  }
+
+  .specs-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .spec-visual {
+    position: relative;
+    height: 400px;
+  }
+
+  /* Rotating rings around central unit */
+  .spec-ring-container {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .spec-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 212, 255, 0.2);
+  }
+
+  .ring-1 { width: 180px; height: 180px; animation: ringRotate 20s linear infinite; border-style: dashed; }
+  .ring-2 { width: 260px; height: 260px; animation: ringRotate 30s linear infinite reverse; }
+  .ring-3 { width: 340px; height: 340px; animation: ringRotate 45s linear infinite; border-color: rgba(255, 0, 64, 0.1); }
+
+  @keyframes ringRotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .ring-1::before {
+    content: '';
+    position: absolute;
+    top: -4px; left: 50%;
+    width: 8px; height: 8px;
+    background: var(--cyber-blue);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--cyber-blue);
+  }
+
+  .ring-2::before {
+    content: '';
+    position: absolute;
+    bottom: -4px; left: 50%;
+    width: 6px; height: 6px;
+    background: var(--cyber-gold);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--cyber-gold);
+  }
+
+  .spec-core {
+    position: relative;
+    z-index: 2;
+    width: 80px;
+    height: 80px;
+    background: var(--dark-bg);
+    border: 2px solid var(--cyber-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    box-shadow: 0 0 30px rgba(0, 212, 255, 0.3), inset 0 0 20px rgba(0, 212, 255, 0.1);
+    animation: coreBreath 4s ease-in-out infinite;
+  }
+
+  @keyframes coreBreath {
+    0%, 100% { box-shadow: 0 0 30px rgba(0, 212, 255, 0.3), inset 0 0 20px rgba(0, 212, 255, 0.1); }
+    50% { box-shadow: 0 0 50px rgba(0, 212, 255, 0.5), inset 0 0 30px rgba(0, 212, 255, 0.2); }
+  }
+
+  .spec-core::after {
+    content: 'K1';
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--cyber-blue);
+    text-shadow: 0 0 15px var(--cyber-blue);
+  }
+
+  .spec-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .spec-item {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid rgba(0, 212, 255, 0.08);
+    position: relative;
+  }
+
+  .spec-item::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: var(--cyber-blue);
+    box-shadow: 0 0 8px var(--cyber-blue);
+    flex-shrink: 0;
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  }
+
+  .spec-item-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    width: 140px;
+    flex-shrink: 0;
+  }
+
+  .spec-item-value {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: #e0f4ff;
+    flex: 1;
+  }
+
+  .spec-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 3px 8px;
+    border: 1px solid var(--cyber-gold);
+    color: var(--cyber-gold);
+    text-transform: uppercase;
+  }
+
+  /* === EVENT COUNTDOWN === */
+  .event-section {
+    padding: 80px 48px;
+    text-align: center;
+    position: relative;
+  }
+
+  .event-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 5px;
+    color: var(--cyber-red);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 20px;
+  }
+
+  .event-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(32px, 5vw, 60px);
+    font-weight: 900;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+  }
+
+  .event-title span { color: var(--cyber-red); }
+
+  .event-subtitle {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-bottom: 60px;
+    text-transform: uppercase;
+  }
+
+  .countdown {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 60px;
+  }
+
+  .countdown-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 212, 255, 0.04);
+    border: 1px solid rgba(0, 212, 255, 0.15);
+    padding: 24px 32px;
+    min-width: 90px;
+    position: relative;
+    clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+  }
+
+  .countdown-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--cyber-blue);
+    line-height: 1;
+    text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+  }
+
+  .countdown-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .countdown-sep {
+    font-family: 'Orbitron', monospace;
+    font-size: 32px;
+    color: var(--cyber-red);
+    font-weight: 900;
+    animation: blink 1s step-end infinite;
+    margin-top: -20px;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .event-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+  }
+
+  .btn-large {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 18px 48px;
+    cursor: pointer;
+    transition: all 0.2s;
+    clip-path: polygon(14px 0%, 100% 0%, calc(100% - 14px) 100%, 0% 100%);
+  }
+
+  .btn-large-primary {
+    background: var(--cyber-red);
+    color: #fff;
+    border: none;
+  }
+
+  .btn-large-primary:hover {
+    background: #ff2255;
+    box-shadow: 0 0 40px rgba(255, 0, 64, 0.4);
+    transform: translateY(-2px);
+  }
+
+  .btn-large-ghost {
+    background: transparent;
+    color: var(--cyber-blue);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+  }
+
+  .btn-large-ghost:hover {
+    border-color: var(--cyber-blue);
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+    transform: translateY(-2px);
+  }
+
+  /* === FOOTER === */
+  footer {
+    padding: 40px 48px;
+    border-top: 1px solid rgba(0, 212, 255, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer-copy {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 24px;
+  }
+
+  .footer-links a {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .footer-links a:hover { color: var(--cyber-blue); }
+
+  /* Glitch anim on title */
+  @keyframes glitch {
+    0% { text-shadow: 0 0 40px rgba(0, 212, 255, 0.6); }
+    2% { text-shadow: -2px 0 var(--cyber-red), 2px 0 var(--cyber-blue); clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%); }
+    4% { text-shadow: 0 0 40px rgba(0, 212, 255, 0.6); clip-path: none; }
+    96% { text-shadow: 0 0 40px rgba(0, 212, 255, 0.6); }
+    98% { text-shadow: 2px 0 var(--cyber-red), -2px 0 var(--cyber-blue); }
+    100% { text-shadow: 0 0 40px rgba(0, 212, 255, 0.6); }
+  }
+
+  .hero-title .line2 {
+    animation: glitch 8s ease-in-out infinite;
+  }
+
+  /* Corner accent on section */
+  .corner-accent {
+    position: absolute;
+    width: 20px; height: 20px;
+  }
+
+  .ca-tl { top: 0; left: 0; border-top: 1px solid var(--cyber-blue); border-left: 1px solid var(--cyber-blue); }
+  .ca-br { bottom: 0; right: 0; border-bottom: 1px solid var(--cyber-blue); border-right: 1px solid var(--cyber-blue); }
+</style>
+</head>
+<body>
+
+<canvas id="cyborg-canvas"></canvas>
+<div class="grid-overlay"></div>
+<div class="scanline"></div>
+
+<div class="page-wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">K<span>-</span>1 // CYBORG</div>
+    <nav>
+      <a href="#">Fighters</a>
+      <a href="#">Events</a>
+      <a href="#">Tech</a>
+      <a href="#">Stats</a>
+      <button class="nav-cta">Register Now</button>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hud-corner hud-tl"></div>
+    <div class="hud-corner hud-tr"></div>
+    <div class="hud-corner hud-bl"></div>
+    <div class="hud-corner hud-br"></div>
+
+    <div class="hero-content">
+      <div class="hero-eyebrow">
+        <div class="eyebrow-line"></div>
+        APEX COMBAT SERIES // SEASON 7
+      </div>
+
+      <h1 class="hero-title">
+        <div class="line1">THE</div>
+        <div class="line2">CYBORG</div>
+        <div class="line3">PROTOCOL</div>
+      </h1>
+
+      <p class="hero-subtitle">
+        Where human augmentation meets martial supremacy. The most advanced combat sport in the world — where bionic enhancement and fighting spirit collide.
+      </p>
+
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-value">128</div>
+          <div class="stat-label">Fighters</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">94%</div>
+          <div class="stat-label">Neural Link</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">12</div>
+          <div class="stat-label">Nations</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value">6.2M</div>
+          <div class="stat-label">Viewers</div>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <button class="btn-primary">Watch Live</button>
+        <button class="btn-secondary">View Fighters</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIVIDER -->
+  <div class="section-divider">
+    <div class="divider-line"></div>
+    <div class="divider-label">// Combat Roster // Season 7</div>
+    <div class="divider-line" style="background: linear-gradient(90deg, rgba(0,212,255,0.3), transparent)"></div>
+  </div>
+
+  <!-- FIGHTERS SECTION -->
+  <section class="fighters-section">
+    <div class="section-header">
+      <h2 class="section-title">Top <span>Contenders</span></h2>
+      <div class="section-meta">[ 128 FIGHTERS ACTIVE ]</div>
+    </div>
+
+    <div class="fighters-grid">
+      <!-- Fighter 1 -->
+      <div class="fighter-card featured">
+        <div class="fighter-art">
+          <div class="fighter-glow"></div>
+          <div class="fighter-silhouette">
+            <div class="f-head"></div>
+            <div class="f-torso"></div>
+            <div class="f-arm-l"></div>
+            <div class="f-arm-r"></div>
+            <div class="f-legs">
+              <div class="f-leg"></div>
+              <div class="f-leg"></div>
+            </div>
+          </div>
+        </div>
+        <div class="fighter-scan"></div>
+        <div class="fighter-info">
+          <div class="fighter-rank">[ #1 RANKED // CHAMPION ]</div>
+          <div class="fighter-name">NEXUS-7</div>
+          <div class="fighter-data">
+            <div class="fighter-stat">
+              <div class="fighter-stat-val">47-2</div>
+              <div class="fighter-stat-key">Record</div>
+            </div>
+            <div class="fighter-stat">
+              <div class="fighter-stat-val">89%</div>
+              <div class="fighter-stat-key">KO Rate</div>
+            </div>
+            <div class="fighter-stat">
+              <div class="fighter-stat-val">TIER-S</div>
+              <div class="fighter-stat-key">Class</div>
+            </div>
+          </div>
+          <div class="power-bar">
+            <div class="power-fill" style="--power: 97%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fighter 2 -->
+      <div class="fighter-card">
+        <div class="fighter-art">
+          <div class="fighter-glow" style="background: radial-gradient(circle, rgba(255,184,0,0.08) 0%, transparent 70%)"></div>
+          <div class="fighter-silhouette" style="transform: scaleX(-1)">
+            <div class="f-head" style="border-color: rgba(255,184,0,0.4)"></div>
+            <div class="f-torso"></div>
+            <div class="f-arm-l"></div>
+            <div class="f-arm-r"></div>
+            <div class="f-legs"><div class="f-leg"></div><div class="f-leg"></div></div>
+          </div>
+        </div>
+        <div class="fighter-scan"></div>
+        <div class="fighter-info">
+          <div class="fighter-rank" style="color: var(--cyber-gold)">[ #2 RANKED // CHALLENGER ]</div>
+          <div class="fighter-name">VOLT-X</div>
+          <div class="fighter-data">
+            <div class="fighter-stat">
+              <div class="fighter-stat-val" style="color: var(--cyber-gold)">38-5</div>
+              <div class="fighter-stat-key">Record</div>
+            </div>
+            <div class="fighter-stat">
+              <div class="fighter-stat-val" style="color: var(--cyber-gold)">71%</div>
+              <div class="fighter-stat-key">KO Rate</div>
+            </div>
+            <div class="fighter-stat">
+              <div class="fighter-stat-val" style="color: var(--cyber-gold)">TIER-A</div>
+              <div class="fighter-stat-key">Class</div>
+            </div>
+          </div>
+          <div class="power-bar">
+            <div class="power-fill" style="--power: 82%; background: var(--cyber-gold); box-shadow: 0 0 8px var(--cyber-gold);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fighter 3 -->
+      <div class="fighter-card">
+        <div class="fighter-art">
+          <div class="fighter-glow" style="background: radial-gradient(circle, rgba(255,0,64,0.06) 0%, transparent 70%)"></div>
+          <div class="fighter-silhouette">
+            <div class="f-head" style="border-color: rgba(255,0,64,0.4)"></div>
+            <div class="f-torso"></div>
+            <div class="f-arm-l"></div>
+            <div class="f-arm-r"></div>
+            <div class="f-legs"><div class="f-leg"></div><div class="f-leg"></div></div>
+          </div>
+        </div>
+        <div class="fighter-scan"></div>
+        <div class="fighter-info">
+          <div class="fighter-rank" style="color: rgba(255,0,64,0.7)">[ #3 RANKED // RISING ]</div>
+          <div class="fighter-name">PHANTOM</div>
+          <div class="fighter-data">
+            <div class="fighter-stat">
+              <div class="fighter-stat-val" style="color: var(--cyber-red)">29-1</div>
+              <div class="fighter-stat-key">Record</div>
+            </div>
+            <div class="fighter-stat">
+              <div class="fighter-stat-val" style="color: var(--cyber-red)">93%</div>
+              <div class="fighter-stat-key">KO Rate</div>
+            </div>
+            <div class="fighter-stat">
+              <div class="fighter-stat-val" style="color: var(--cyber-red)">TIER-A</div>
+              <div class="fighter-stat-key">Class</div>
+            </div>
+          </div>
+          <div class="power-bar">
+            <div class="power-fill" style="--power: 78%; background: var(--cyber-red); box-shadow: 0 0 8px var(--cyber-red);"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECH SPECS -->
+  <section class="specs-section">
+    <div class="specs-layout">
+      <div class="spec-visual">
+        <div class="spec-ring-container">
+          <div class="spec-ring ring-3"></div>
+          <div class="spec-ring ring-2"></div>
+          <div class="spec-ring ring-1"></div>
+          <div class="spec-core"></div>
+        </div>
+      </div>
+      <div>
+        <div class="hero-eyebrow" style="margin-bottom: 20px">
+          <div class="eyebrow-line"></div>
+          Augmentation Protocol
+        </div>
+        <h2 class="section-title" style="margin-bottom: 40px; font-size: 28px">Neural <span>Combat</span><br>Systems</h2>
+        <div class="spec-list">
+          <div class="spec-item">
+            <div class="spec-item-label">Reaction Time</div>
+            <div class="spec-item-value">0.004ms avg</div>
+            <div class="spec-badge">Enhanced</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Exo-Strength</div>
+            <div class="spec-item-value">4.7× human baseline</div>
+            <div class="spec-badge">Tier S</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Neural Link</div>
+            <div class="spec-item-value">Synaptic Bridge v4.2</div>
+            <div class="spec-badge">Certified</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Energy Core</div>
+            <div class="spec-item-value">Fusion Cell — 48hr</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-item-label">Combat AI</div>
+            <div class="spec-item-value">Adaptive pattern engine</div>
+            <div class="spec-badge">Legal</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIVIDER -->
+  <div class="section-divider">
+    <div class="divider-line"></div>
+    <div class="divider-label">// Next Event</div>
+    <div class="divider-line" style="background: linear-gradient(90deg, rgba(255,0,64,0.3), transparent)"></div>
+  </div>
+
+  <!-- EVENT COUNTDOWN -->
+  <section class="event-section">
+    <span class="event-tag">// LIVE EVENT // 2026.07.19 // TOKYO DOME</span>
+    <h2 class="event-title">Grand <span>Prix</span></h2>
+    <p class="event-subtitle">Season 7 Finals — Tokyo Dome</p>
+
+    <div class="countdown">
+      <div class="countdown-unit">
+        <div class="countdown-value" id="days">40</div>
+        <div class="countdown-label">Days</div>
+      </div>
+      <div class="countdown-sep">:</div>
+      <div class="countdown-unit">
+        <div class="countdown-value" id="hours">08</div>
+        <div class="countdown-label">Hours</div>
+      </div>
+      <div class="countdown-sep">:</div>
+      <div class="countdown-unit">
+        <div class="countdown-value" id="mins">22</div>
+        <div class="countdown-label">Mins</div>
+      </div>
+      <div class="countdown-sep">:</div>
+      <div class="countdown-unit">
+        <div class="countdown-value" id="secs">00</div>
+        <div class="countdown-label">Secs</div>
+      </div>
+    </div>
+
+    <div class="event-actions">
+      <button class="btn-large btn-large-primary">Get Tickets</button>
+      <button class="btn-large btn-large-ghost">Watch Preview</button>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-copy">© 2026 K-1 Cyborg Series. All rights reserved.</div>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Rules</a>
+      <a href="#">Contact</a>
+      <a href="#">Press</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// === 3D PARTICLE BACKGROUND ===
+const canvas = document.getElementById('cyborg-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.set(0, 0, 40);
+
+// Floating hex particles
+const hexCount = 120;
+const hexGeo = new THREE.BufferGeometry();
+const positions = new Float32Array(hexCount * 3);
+const colors = new Float32Array(hexCount * 3);
+
+for (let i = 0; i < hexCount; i++) {
+  positions[i * 3] = (Math.random() - 0.5) * 120;
+  positions[i * 3 + 1] = (Math.random() - 0.5) * 80;
+  positions[i * 3 + 2] = (Math.random() - 0.5) * 60;
+
+  const r = Math.random();
+  if (r < 0.5) {
+    colors[i * 3] = 0; colors[i * 3 + 1] = 0.83; colors[i * 3 + 2] = 1;
+  } else if (r < 0.8) {
+    colors[i * 3] = 1; colors[i * 3 + 1] = 0; colors[i * 3 + 2] = 0.25;
+  } else {
+    colors[i * 3] = 1; colors[i * 3 + 1] = 0.72; colors[i * 3 + 2] = 0;
+  }
+}
+
+hexGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+hexGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+const hexMat = new THREE.PointsMaterial({ size: 0.4, vertexColors: true, transparent: true, opacity: 0.6 });
+const particles = new THREE.Points(hexGeo, hexMat);
+scene.add(particles);
+
+// Wireframe torus (cyborg ring)
+const torusGeo = new THREE.TorusGeometry(14, 0.15, 6, 80);
+const torusMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.12, wireframe: false });
+const torus = new THREE.Mesh(torusGeo, torusMat);
+torus.rotation.x = Math.PI / 3;
+scene.add(torus);
+
+// Inner torus
+const torus2Geo = new THREE.TorusGeometry(9, 0.08, 6, 60);
+const torus2Mat = new THREE.MeshBasicMaterial({ color: 0xff0040, transparent: true, opacity: 0.1 });
+const torus2 = new THREE.Mesh(torus2Geo, torus2Mat);
+torus2.rotation.x = Math.PI / 4;
+torus2.rotation.y = Math.PI / 6;
+scene.add(torus2);
+
+// Icosahedron wireframe (core crystal)
+const icoGeo = new THREE.IcosahedronGeometry(5, 1);
+const icoMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.06, wireframe: true });
+const ico = new THREE.Mesh(icoGeo, icoMat);
+ico.position.set(18, 0, -10);
+scene.add(ico);
+
+// Octahedron
+const octGeo = new THREE.OctahedronGeometry(3, 0);
+const octMat = new THREE.MeshBasicMaterial({ color: 0xff0040, transparent: true, opacity: 0.08, wireframe: true });
+const oct = new THREE.Mesh(octGeo, octMat);
+oct.position.set(-20, 5, -5);
+scene.add(oct);
+
+// Grid plane at bottom
+const gridHelper = new THREE.GridHelper(100, 30, 0x00d4ff, 0x00d4ff);
+gridHelper.material.transparent = true;
+gridHelper.material.opacity = 0.04;
+gridHelper.position.y = -20;
+scene.add(gridHelper);
+
+// Animate
+let frame = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  frame++;
+  const t = frame * 0.005;
+
+  particles.rotation.y = t * 0.1;
+  particles.rotation.x = Math.sin(t * 0.3) * 0.05;
+
+  torus.rotation.z = t * 0.3;
+  torus2.rotation.z = -t * 0.2;
+  torus2.rotation.x = Math.PI / 4 + Math.sin(t * 0.5) * 0.1;
+
+  ico.rotation.x = t * 0.4;
+  ico.rotation.y = t * 0.3;
+
+  oct.rotation.x = t * 0.5;
+  oct.rotation.z = t * 0.4;
+
+  camera.position.x = Math.sin(t * 0.1) * 2;
+  camera.position.y = Math.cos(t * 0.08) * 1;
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// === COUNTDOWN TIMER ===
+const target = new Date('2026-07-19T20:00:00');
+function updateCountdown() {
+  const now = new Date();
+  const diff = target - now;
+  if (diff <= 0) return;
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  document.getElementById('days').textContent = String(d).padStart(2, '0');
+  document.getElementById('hours').textContent = String(h).padStart(2, '0');
+  document.getElementById('mins').textContent = String(m).padStart(2, '0');
+  document.getElementById('secs').textContent = String(s).padStart(2, '0');
+}
+setInterval(updateCountdown, 1000);
+updateCountdown();
+</script>
+</body>
+</html>
